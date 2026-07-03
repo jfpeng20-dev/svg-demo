@@ -1,0 +1,175 @@
+/* =========================================================
+   暗黑阴森风 · 视觉交互网页 Demo
+   12 个鬼怪角色默认隐于黑暗，激活时荧光眼睁开
+   ========================================================= */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  /* 深暗环境：近黑底色 + 中央深紫雾光 + 顶部冷光 */
+  background:
+    radial-gradient(ellipse at 50% 55%, #1a1626 0%, #0a0810 45%, #050407 100%),
+    linear-gradient(180deg, #0a0810 0%, #050407 100%);
+  color: #6a6273;
+  position: relative;
+}
+
+/* 雾气噪点层（极轻，营造氛围） */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(80, 40, 100, 0.12) 0%, transparent 35%),
+    radial-gradient(circle at 80% 70%, rgba(40, 80, 60, 0.10) 0%, transparent 35%),
+    radial-gradient(circle at 50% 90%, rgba(100, 30, 30, 0.08) 0%, transparent 40%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* =========================================================
+   标题层 —— 暗色衬底上的微光文字
+   ========================================================= */
+.title {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+}
+.title h1 {
+  font-size: 12px;
+  font-weight: 300;
+  letter-spacing: 6px;
+  color: #4a4258;
+  margin-bottom: 6px;
+  text-shadow: 0 0 8px rgba(180, 80, 200, 0.2);
+}
+.title p {
+  font-size: 10px;
+  color: #3a3447;
+  letter-spacing: 2px;
+}
+
+/* =========================================================
+   角色舞台
+   ========================================================= */
+.stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+}
+
+/* =========================================================
+   单个角色
+   - 默认几乎隐形（与背景融为一体）
+   - 激活时整体轻微显现 + 眼睛发光
+   ========================================================= */
+.character {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  /* 闭眼态：低透明度，仿佛溶入黑暗 */
+  opacity: 0.22;
+  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8));
+  transition: opacity 600ms ease, filter 600ms ease;
+  /* 默认无呼吸动画（让它们像石像一样静默） */
+  will-change: transform, opacity;
+}
+
+/* 待机呼吸（极轻微，仿佛黑暗中沉睡） */
+.character.asleep {
+  animation: dark-breath 6s ease-in-out infinite;
+}
+.character:nth-child(2n)  { animation-delay: -1.5s; }
+.character:nth-child(3n)  { animation-delay: -3.0s; }
+.character:nth-child(5n)  { animation-delay: -0.8s; }
+.character:nth-child(7n)  { animation-delay: -4.2s; }
+
+@keyframes dark-breath {
+  0%, 100% { transform: translateY(0)    scale(1);      opacity: 0.20; }
+  50%      { transform: translateY(-2px) scale(1.008);   opacity: 0.28; }
+}
+
+/* 激活态：身体显现 + 阴影加深（仿佛被注视而显形） */
+.character.awake {
+  animation: none;
+  opacity: 0.95;
+  filter:
+    drop-shadow(0 0 10px rgba(0, 0, 0, 0.9))
+    drop-shadow(0 0 14px rgba(120, 30, 30, 0.25));
+}
+
+/* =========================================================
+   眼睛状态切换 —— 核心交互
+   asleep：闭眼（仅一条暗线，几乎看不见）
+   awake ：荧光眼睁开 + 发光
+   ========================================================= */
+.character .eyeball,
+.character .pupil {
+  display: block;
+}
+.character .eyelid-closed {
+  display: none;
+}
+
+/* 闭眼：隐藏眼球，仅留极暗的弧线 */
+.character.asleep .eyeball,
+.character.asleep .pupil {
+  display: none;
+}
+.character.asleep .eyelid-closed {
+  display: block;
+  /* 闭眼弧线极暗，几乎与背景融合 */
+  opacity: 0.35;
+}
+
+/* 激活：睁眼，眼皮消失 */
+.character.awake .eye {
+  opacity: 1;
+}
+
+/* 瞳孔追踪：实时跟随，filter 制造荧光感 */
+.character .pupil {
+  transition: transform 110ms ease-out;
+}
+
+/* 荧光发光 —— 在角色 SVG 上通过 .glow-eye class 控制
+   不同角色用不同荧光色，写在 SVG 的 fill 上；
+   这里统一加发光滤镜效果 */
+.character.awake .pupil {
+  filter:
+    drop-shadow(0 0 3px currentColor)
+    drop-shadow(0 0 6px currentColor);
+}
+
+/* 眼球轮廓也轻微发光（更阴森） */
+.character.awake .eyeball {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.15));
+}
+
+/* =========================================================
+   调试层 —— 判定范围可视化
+   ========================================================= */
+.debug-zone {
+  position: fixed;
+  border: 1px dashed rgba(200, 80, 200, 0.30);
+  border-radius: 50%;
+  background: rgba(120, 30, 120, 0.05);
+  pointer-events: none;
+  z-index: 9999;
+  display: none;
+  transform: translate(-50%, -50%);
+}
+body.debug .debug-zone { display: block; }
